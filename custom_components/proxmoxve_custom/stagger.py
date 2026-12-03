@@ -112,7 +112,7 @@ def async_stagger_polling(
             config_entry.async_create_background_task(
                 hass,
                 coordinator.async_refresh(),
-                f"proxmoxve stagger {coordinator.name}",
+                f"proxmoxve_custom stagger {coordinator.name}",
             )
 
         config_entry.async_on_unload(
