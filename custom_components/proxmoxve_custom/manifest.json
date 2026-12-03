@@ -17,5 +17,5 @@
     "custom_components.proxmoxve_custom._vendor.aioproxmox"
   ],
   "requirements": [],
-  "version": "2026.12.3.02"
+  "version": "2026.12.3.03"
 }
