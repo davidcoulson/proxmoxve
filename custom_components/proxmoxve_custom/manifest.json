@@ -1,6 +1,10 @@
 {
-  "domain": "proxmoxve",
+  "domain": "proxmoxve_custom",
   "name": "Proxmox VE Custom",
+  "categories": [
+    "computers_network.monitoring",
+    "computers_network.nas_servers"
+  ],
   "codeowners": [
     "@dougiteixeira",
     "@mZ738"
@@ -10,8 +14,8 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/dougiteixeira/proxmoxve/issues",
   "loggers": [
-    "custom_components.proxmoxve._vendor.aioproxmox"
+    "custom_components.proxmoxve_custom._vendor.aioproxmox"
   ],
   "requirements": [],
-  "version": "2026.12.3.01"
+  "version": "2026.12.3.02"
 }

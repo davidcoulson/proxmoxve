@@ -25,7 +25,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.proxmoxve import DOMAIN
+from custom_components.proxmoxve_custom import DOMAIN
 
 from . import async_init_integration
 from .const import CURRENT_ENTRY_DATA, CURRENT_ENTRY_VERSION

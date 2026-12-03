@@ -100,11 +100,14 @@ REALM_SELECTOR = selector.SelectSelector(
         translation_key="realm",
     )
 )
+PASSWORD_SELECTOR = selector.TextSelector(
+    selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+)
 SCHEMA_HOST_AUTH: vol.Schema = vol.Schema(
     {
         vol.Required(CONF_USERNAME): str,
         vol.Optional(CONF_TOKEN_NAME, default=""): str,
-        vol.Required(CONF_PASSWORD): str,
+        vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR,
         vol.Optional(CONF_REALM, default=DEFAULT_REALM): REALM_SELECTOR,
     }
 )
@@ -115,10 +118,20 @@ SCHEMA_CLUSTER_HA_AUTH: vol.Schema = vol.Schema(
     {
         vol.Optional(CONF_HA_ADMIN_USERNAME, default=""): str,
         vol.Optional(CONF_HA_ADMIN_TOKEN_NAME, default=""): str,
-        vol.Optional(CONF_HA_ADMIN_PASSWORD, default=""): str,
+        vol.Optional(CONF_HA_ADMIN_PASSWORD, default=""): PASSWORD_SELECTOR,
         vol.Optional(CONF_HA_ADMIN_REALM, default=DEFAULT_REALM): REALM_SELECTOR,
     }
 )
+
+
+class HostIsURLError(Exception):
+    """The Host field holds a URL, not a name or an address."""
+
+
+def refuse_url_as_host(host: Any) -> None:
+    """Raise `HostIsURLError` where Host holds a URL (pasted address bar) not a host."""
+    if "/" in str(host):
+        raise HostIsURLError
 
 
 def _update_interval_selector() -> selector.SelectSelector:
@@ -611,15 +624,13 @@ class ProxmoxOptionsFlowHandler(config_entries.OptionsFlow):
         device_identifier: str,
     ) -> bool:
         """Remove device."""
-        device_identifiers = {(DOMAIN, device_identifier)}
         dev_reg = dr.async_get(self.hass)
-        device = dev_reg.async_get_or_create(
-            config_entry_id=entry_id,
-            identifiers=device_identifiers,
+        device = dev_reg.async_get_device_by_identifier(
+            (DOMAIN, device_identifier), entry_id
         )
-
-        dev_reg.async_remove_device(device.id)
-        LOGGER.debug("Device %s (%s) removed", device.name, device.id)
+        if device is not None:
+            dev_reg.async_remove_device(device.id)
+            LOGGER.debug("Device %s (%s) removed", device.name, device.id)
         return True
 
     async def async_process_selection_changes(
@@ -649,9 +660,17 @@ class ProxmoxOptionsFlowHandler(config_entries.OptionsFlow):
                     self.hass, self.config_entry, NONEXISTENT, str(node), listed=False
                 )
 
-            if node not in (
-                node_selecition if node_selecition is not None else []
-            ) or not user_input.get(CONF_DISKS_ENABLE):
+            # The disks switch lives on the Advanced configuration page, so the
+            # selection form does not carry it; reading it from there made this
+            # true on every save and recreated the node's disk and pool devices.
+            disks_enabled = user_input.get(
+                CONF_DISKS_ENABLE,
+                self.config_entry.options.get(CONF_DISKS_ENABLE, True),
+            )
+            if (
+                node not in (node_selecition if node_selecition is not None else [])
+                or not disks_enabled
+            ):
                 coordinators = self.config_entry.runtime_data[COORDINATORS]
                 if f"{ProxmoxType.Disk}_{node}" in coordinators:
                     for coordinator_disk in coordinators[f"{ProxmoxType.Disk}_{node}"]:
@@ -1057,6 +1076,7 @@ class ProxmoxVEConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             ca_bundle = str(user_input.get(CONF_CA_BUNDLE, "")).strip()
 
             try:
+                refuse_url_as_host(host)
                 self._proxmox_client = ProxmoxClient(
                     self.hass,
                     host=host,
@@ -1071,6 +1091,8 @@ class ProxmoxVEConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
                 await self._proxmox_client.build_client()
 
+            except HostIsURLError:
+                errors[CONF_HOST] = "host_is_url"
             except ProxmoxAuthError:
                 errors[CONF_USERNAME] = "auth_error"
             except CABundleError:
@@ -1155,6 +1177,7 @@ class ProxmoxVEConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
             if not errors:
                 try:
+                    refuse_url_as_host(host)
                     self._proxmox_client = ProxmoxClient(
                         self.hass,
                         host=host,
@@ -1175,6 +1198,8 @@ class ProxmoxVEConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         return self.async_abort(reason="no_resources")
                     self._expose_schema = self._build_expose_schema(resources)
 
+                except HostIsURLError:
+                    errors[CONF_HOST] = "host_is_url"
                 except ProxmoxAuthError:
                     errors[CONF_USERNAME] = "auth_error"
                 except CABundleError:

@@ -19,7 +19,6 @@ from homeassistant.const import (
     PERCENTAGE,
     REVOLUTIONS_PER_MINUTE,
     EntityCategory,
-    Platform,
     UnitOfElectricCurrent,
     UnitOfElectricPotential,
     UnitOfFrequency,
@@ -28,15 +27,15 @@ from homeassistant.const import (
     UnitOfTemperature,
     UnitOfTime,
 )
-from homeassistant.helpers.typing import UNDEFINED, StateType
 
-from . import async_migrate_old_unique_ids, device_info
+from . import device_info
 from .const import (
     CONF_LXC,
     CONF_NODES,
     CONF_QEMU,
     CONF_STORAGE,
     COORDINATORS,
+    UNDEFINED,
     ProxmoxKeyAPIParse,
     ProxmoxType,
 )
@@ -50,6 +49,7 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.device_registry import DeviceInfo
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
+    from homeassistant.helpers.typing import StateType, UndefinedType
     from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
     from .models import ProxmoxDiskData, ProxmoxZFSData
@@ -807,6 +807,74 @@ PROXMOX_SENSOR_NODES: Final[tuple[ProxmoxSensorEntityDescription, ...]] = (
     ),
 )
 
+PROXMOX_SENSOR_GUEST_PRESSURE: Final[tuple[ProxmoxSensorEntityDescription, ...]] = (
+    ProxmoxSensorEntityDescription(
+        key="pressure_cpu_some",
+        name="CPU pressure",
+        icon="mdi:speedometer-slow",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=2,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        translation_key="pressure_cpu_some",
+    ),
+    ProxmoxSensorEntityDescription(
+        key="pressure_cpu_full",
+        name="CPU pressure stalled",
+        icon="mdi:speedometer-slow",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=2,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        translation_key="pressure_cpu_full",
+    ),
+    ProxmoxSensorEntityDescription(
+        key="pressure_io_some",
+        name="IO pressure",
+        icon="mdi:harddisk",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=2,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        translation_key="pressure_io_some",
+    ),
+    ProxmoxSensorEntityDescription(
+        key="pressure_io_full",
+        name="IO pressure stalled",
+        icon="mdi:harddisk",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=2,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        translation_key="pressure_io_full",
+    ),
+    ProxmoxSensorEntityDescription(
+        key="pressure_memory_some",
+        name="Memory pressure",
+        icon="mdi:memory",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=2,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        translation_key="pressure_memory_some",
+    ),
+    ProxmoxSensorEntityDescription(
+        key="pressure_memory_full",
+        name="Memory pressure stalled",
+        icon="mdi:memory",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=2,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        translation_key="pressure_memory_full",
+    ),
+)
 PROXMOX_SENSOR_GUEST_ADDRESS: Final[tuple[ProxmoxSensorEntityDescription, ...]] = (
     ProxmoxSensorEntityDescription(
         key="ip_address",
@@ -826,7 +894,7 @@ PROXMOX_SENSOR_GUEST_SNAPSHOTS: Final[tuple[ProxmoxSensorEntityDescription, ...]
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
         translation_key="snapshots",
-        extra_attrs=["snapshot_names", "snapshot_latest"],
+        extra_attrs=["snapshot_names", "snapshot_latest", "snapshot_oldest"],
     ),
 )
 PROXMOX_SENSOR_QEMU: Final[tuple[ProxmoxSensorEntityDescription, ...]] = (
@@ -858,9 +926,23 @@ PROXMOX_SENSOR_QEMU: Final[tuple[ProxmoxSensorEntityDescription, ...]] = (
             ProxmoxKeyAPIParse.GUEST_FILE_CONTENT,
         ],
     ),
+    ProxmoxSensorEntityDescription(
+        key="memory_of_host",
+        name="Memory used on host",
+        icon="mdi:memory",
+        native_unit_of_measurement=UnitOfInformation.BYTES,
+        device_class=SensorDeviceClass.DATA_SIZE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=2,
+        suggested_unit_of_measurement=UnitOfInformation.GIGABYTES,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        translation_key="memory_of_host",
+    ),
     *PROXMOX_SENSOR_GUEST_CPU,
     *PROXMOX_SENSOR_GUEST_SNAPSHOTS,
     *PROXMOX_SENSOR_GUEST_ADDRESS,
+    *PROXMOX_SENSOR_GUEST_PRESSURE,
     *PROXMOX_SENSOR_DISK,
     *PROXMOX_SENSOR_MEMORY,
     *PROXMOX_SENSOR_NETWORK,
@@ -886,6 +968,7 @@ PROXMOX_SENSOR_LXC: Final[tuple[ProxmoxSensorEntityDescription, ...]] = (
     *PROXMOX_SENSOR_GUEST_CPU,
     *PROXMOX_SENSOR_GUEST_SNAPSHOTS,
     *PROXMOX_SENSOR_GUEST_ADDRESS,
+    *PROXMOX_SENSOR_GUEST_PRESSURE,
     *PROXMOX_SENSOR_DISK,
     *PROXMOX_SENSOR_MEMORY,
     *PROXMOX_SENSOR_NETWORK,
@@ -1643,7 +1726,6 @@ async def async_setup_sensors_nodes(
 ) -> list:
     """Set up sensor."""
     sensors = []
-    migrate_unique_id_disks = []
 
     coordinators = coordinator = config_entry.runtime_data[COORDINATORS]
 
@@ -1708,31 +1790,6 @@ async def async_setup_sensors_nodes(
                         and value(coordinator_disk.data) is not None
                     )
                 ):
-                    migrate_unique_id_disks.append(
-                        {
-                            "old_unique_id": f"{config_entry.entry_id}_{coordinator_disks_data.path}_{description.key}",
-                            "new_unique_id": f"{config_entry.entry_id}_{node}_{coordinator_disks_data.disk_id}_{description.key}",
-                        }
-                    )
-                    migrate_unique_id_disks.append(
-                        {
-                            "old_unique_id": f"{config_entry.entry_id}_{node}_{coordinator_disks_data.path}_{description.key}",
-                            "new_unique_id": f"{config_entry.entry_id}_{node}_{coordinator_disks_data.disk_id}_{description.key}",
-                        }
-                    )
-                    if (
-                        coordinator_disks_data.wwn
-                        and coordinator_disks_data.wwn != coordinator_disks_data.disk_id
-                    ):
-                        migrate_unique_id_disks.append(
-                            {
-                                "old_unique_id": f"{config_entry.entry_id}_{node}_{coordinator_disks_data.wwn}_{description.key}",
-                                "new_unique_id": f"{config_entry.entry_id}_{node}_{coordinator_disks_data.disk_id}_{description.key}",
-                            }
-                        )
-                    await async_migrate_old_unique_ids(
-                        hass, Platform.SENSOR, migrate_unique_id_disks
-                    )
                     sensors.append(
                         create_sensor(
                             coordinator=coordinator_disk,
@@ -2023,7 +2080,7 @@ class ProxmoxSensorEntity(ProxmoxEntity, SensorEntity):
         return {
             attr: value
             for attr in self.entity_description.extra_attrs
-            if (value := getattr(data, attr, False)) is not UNDEFINED
+            if (value := getattr(data, attr, UNDEFINED)) is not UNDEFINED
         }
 
 

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 """Tests for reading a node's hardware addresses out of its interface list."""
 
-from custom_components.proxmoxve.coordinator import parse_mac_addresses
+from custom_components.proxmoxve_custom.coordinator import parse_mac_addresses
 
 # Shaped like `GET /nodes/<node>/network`. Bridges carry the IP, physical
 # ports carry systemd's names - one predictable, one built from the MAC.

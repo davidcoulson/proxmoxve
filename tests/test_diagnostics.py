@@ -12,15 +12,15 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.proxmoxve.api import get_api, post_api
-from custom_components.proxmoxve.const import (
+from custom_components.proxmoxve_custom.api import get_api, post_api
+from custom_components.proxmoxve_custom.const import (
     CONF_HA_ADMIN_PASSWORD,
     CONF_HA_ADMIN_REALM,
     CONF_HA_ADMIN_TOKEN_NAME,
     CONF_HA_ADMIN_USERNAME,
     COORDINATORS,
 )
-from custom_components.proxmoxve.diagnostics import (
+from custom_components.proxmoxve_custom.diagnostics import (
     async_get_config_entry_diagnostics,
 )
 
@@ -75,11 +75,12 @@ async def test_cached_file_content_and_entity_state_are_redacted(
         data=data_type(secret, "private-node.invalid", "2001:db8::99")
     )
     device = dr.async_get(hass).async_get_or_create(
-        config_entry_id=current_entry.entry_id, identifiers={("proxmoxve", "secret")}
+        config_entry_id=current_entry.entry_id,
+        identifiers={("proxmoxve_custom", "secret")},
     )
     entity = er.async_get(hass).async_get_or_create(
         "sensor",
-        "proxmoxve",
+        "proxmoxve_custom",
         "test_guest_file_content",
         config_entry=current_entry,
         device_id=device.id,
@@ -100,7 +101,7 @@ async def test_api_logs_omit_payloads_and_query_secrets(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Debug logs do not contain response bodies, mutation data or file paths."""
-    caplog.set_level("DEBUG", logger="custom_components.proxmoxve")
+    caplog.set_level("DEBUG", logger="custom_components.proxmoxve_custom")
     api = AsyncMock()
     api.request.return_value = {
         "content": "file-secret-canary",

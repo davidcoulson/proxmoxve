@@ -11,15 +11,18 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.proxmoxve import DOMAIN
-from custom_components.proxmoxve.const import (
+from custom_components.proxmoxve_custom import DOMAIN
+from custom_components.proxmoxve_custom.const import (
     CONF_BACKUP_STORAGE,
     CONF_NODES,
     COORDINATORS,
     TRACKED,
 )
-from custom_components.proxmoxve.coordinator import parse_backup, parse_running_backup
-from custom_components.proxmoxve.services import (
+from custom_components.proxmoxve_custom.coordinator import (
+    parse_backup,
+    parse_running_backup,
+)
+from custom_components.proxmoxve_custom.services import (
     SERVICE_BACKUP,
     BackupPlan,
     entry_hosting_guest,

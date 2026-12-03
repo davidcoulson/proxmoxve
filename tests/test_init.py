@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.proxmoxve import DOMAIN
+from custom_components.proxmoxve_custom import DOMAIN
 
 from .const import YAML_INPUT_INVALID, YAML_INPUT_OK
 from .fake_api import FakeProxmox

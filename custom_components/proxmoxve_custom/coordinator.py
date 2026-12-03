@@ -12,14 +12,12 @@ import time
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Final
 from urllib.parse import quote
-from zoneinfo import ZoneInfo
 
 import homeassistant.util.dt as dt_util
 from homeassistant.const import CONF_HOST, CONF_USERNAME
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.typing import UNDEFINED, UndefinedType
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from ._vendor.aioproxmox.exceptions import ProxmoxAPIError, ProxmoxAuthError
@@ -35,6 +33,7 @@ from .const import (
     LOGGER,
     SLOW_UPDATE_INTERVAL,
     TASKS_UPDATE_INTERVAL,
+    UNDEFINED,
     UPDATE_INTERVAL,
     UPDATE_INTERVAL_CHOICES,
     ProxmoxType,
@@ -74,6 +73,7 @@ if TYPE_CHECKING:
 
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.typing import UndefinedType
 
     from ._vendor.aioproxmox import ProxmoxVE
 
@@ -93,6 +93,62 @@ def _try_parse_float(raw: object) -> float | None:
         except (ValueError, TypeError):
             return None
     return None
+
+
+# Where PVE-mods puts its readings in the node status. It renamed the
+# field twice: `PveMod_JsonSensorInfo` up to v1.0.7, `PveMods_JsonSensorInfo`
+# in v2.0.0 - a pure rename - and `PveMods_SensorInfo` from v2.1.0, which
+# also changed the shape. All three are read, because all three are
+# installed out there and nothing about the payload says which it is.
+SENSOR_FIELDS: Final = (
+    "PveMods_SensorInfo",
+    "PveMods_JsonSensorInfo",
+    "PveMod_JsonSensorInfo",
+)
+# The block the first shape nests its chips in, under `data`.
+SENSORS_BLOCK: Final = "PVE MOD lm-sensors Enhanced"
+
+
+def _readings_of(payload: dict) -> dict:
+    """
+    Return the chips of a PVE-mods payload in the shape `sensors -j` has.
+
+    Two shapes exist. Up to v2.0.0 the chips sit under `data` in a named
+    block, each reading a flat number called `temp1_input` under the label
+    it carries - `coretemp-isa-0000` -> `Package id 0` -> `temp1_input`.
+
+    From v2.1.0 they sit under `enhanced_sensors`, keyed by the raw sensor
+    id, and a reading became an object: `temp1` -> `label` plus
+    `input` -> {quantity, unit, value}. That is turned back into the older
+    shape here, label and all, so the entities a node already has keep
+    their names and their history across a PVE-mods upgrade.
+    """
+    if isinstance(block := payload.get("data"), dict):
+        nested = block.get(SENSORS_BLOCK)
+        return nested if isinstance(nested, dict) else {}
+
+    chips = payload.get("enhanced_sensors")
+    if not isinstance(chips, dict):
+        return {}
+
+    flattened: dict[str, dict[str, Any]] = {}
+    for chip_name, chip in chips.items():
+        if not isinstance(chip, dict):
+            continue
+        readings: dict[str, Any] = {}
+        for sensor_id, sensor in chip.items():
+            if not isinstance(sensor, dict):
+                # `Adapter`, `cpu_model` and the like, as before.
+                continue
+            value = sensor.get("input")
+            if not isinstance(value, dict) or "value" not in value:
+                continue
+            label = sensor.get("label")
+            name = str(label) if isinstance(label, str) and label else str(sensor_id)
+            readings[name] = {f"{sensor_id}_input": value["value"]}
+        if readings:
+            flattened[str(chip_name)] = readings
+    return flattened
 
 
 def _parse_sensors_dict(data: dict) -> dict[str, float]:
@@ -458,16 +514,45 @@ def parse_guest_addresses(kind: ProxmoxType, payload: Any) -> dict[str, Any]:
     return {"ip_address": first, "ip_addresses": addresses, "interfaces": interfaces}
 
 
+# The pressure stall fields as Proxmox names them, and as the guest data
+# carries them. Containers report them as strings ("0.46"), VMs as
+# numbers, and Proxmox VE 8 does not report them at all - so every one of
+# them is read the same forgiving way and stays unknown when it is absent.
+PRESSURE_FIELDS: Final = {
+    "pressure_cpu_some": "pressurecpusome",
+    "pressure_cpu_full": "pressurecpufull",
+    "pressure_io_some": "pressureiosome",
+    "pressure_io_full": "pressureiofull",
+    "pressure_memory_some": "pressurememorysome",
+    "pressure_memory_full": "pressurememoryfull",
+}
+
+
+def parse_pressure(api_status: dict[str, Any]) -> dict[str, Any]:
+    """Return the guest's pressure stall averages, as far as it reports them."""
+    pressure: dict[str, Any] = {}
+    for field, key in PRESSURE_FIELDS.items():
+        value = _try_parse_float(api_status.get(key))
+        pressure[field] = UNDEFINED if value is None else value
+    return pressure
+
+
 def parse_snapshots(entries: Any) -> dict[str, Any]:
     """
     Count a guest's snapshots from `nodes/{node}/{qemu|lxc}/{vmid}/snapshot`.
 
     The list always ends with a `current` pseudo entry standing for the
     live state; it is not a snapshot and is left out. Names come newest
-    first; `snapshot_latest` is when the newest was taken.
+    first; `snapshot_latest` is when the newest was taken, `snapshot_oldest`
+    when the oldest was.
     """
     if not isinstance(entries, list):
-        return {"snapshots": UNDEFINED, "snapshot_names": None, "snapshot_latest": None}
+        return {
+            "snapshots": UNDEFINED,
+            "snapshot_names": None,
+            "snapshot_latest": None,
+            "snapshot_oldest": None,
+        }
     taken = [
         entry
         for entry in entries
@@ -477,10 +562,15 @@ def parse_snapshots(entries: Any) -> dict[str, Any]:
     latest = next(
         (entry.get("snaptime") for entry in taken if entry.get("snaptime")), None
     )
+    oldest = next(
+        (entry.get("snaptime") for entry in reversed(taken) if entry.get("snaptime")),
+        None,
+    )
     return {
         "snapshots": len(taken),
         "snapshot_names": [str(entry["name"]) for entry in taken],
         "snapshot_latest": dt_util.utc_from_timestamp(latest) if latest else None,
+        "snapshot_oldest": dt_util.utc_from_timestamp(oldest) if oldest else None,
     }
 
 
@@ -1787,26 +1877,26 @@ class ProxmoxNodeCoordinator(ProxmoxCoordinator):
                 LOGGER.debug(
                     "Failed to parse sensorsOutput for node %s", self.resource_id
                 )
-        elif isinstance(
-            v2_sensor_info := api_status.get("PveMod_JsonSensorInfo"), dict
+        elif field := next(
+            (name for name in SENSOR_FIELDS if isinstance(api_status.get(name), dict)),
+            None,
         ):
-            # PVE-mods v2 (node_info package): already-decoded object, with
-            # the `sensors -j`-shaped data nested under
-            # data["PVE MOD lm-sensors Enhanced"] and extra per-chip
-            # metadata (Adapter/model/serial/cpu_model/...) mixed in
-            # alongside the sensor readings; _parse_sensors_dict already
-            # ignores anything whose keys don't end in "_input".
-            lm_sensors_data = v2_sensor_info.get("data", {}).get(
-                "PVE MOD lm-sensors Enhanced"
-            )
-            if isinstance(lm_sensors_data, dict):
+            # PVE-mods as a package: an already-decoded object, with the
+            # per-chip metadata (Adapter, cpu_model, serial) mixed in
+            # alongside the readings; _parse_sensors_dict ignores whatever
+            # does not end in "_input".
+            lm_sensors_data = _readings_of(api_status[field])
+            if lm_sensors_data:
                 sensors = _parse_sensors_dict(lm_sensors_data)
                 sensors_raw = json.dumps(lm_sensors_data)
             else:
+                # Also the normal answer of a collector that has gone idle:
+                # it tears itself down after ten seconds, and the field is
+                # then there with the switches in it and no readings.
                 LOGGER.debug(
-                    "Node %s returned PveMod_JsonSensorInfo without the expected "
-                    "lm-sensors block",
+                    "Node %s returned %s without readings",
                     self.resource_id,
+                    field,
                 )
         else:
             LOGGER.debug(
@@ -2015,6 +2105,16 @@ class ProxmoxQEMUCoordinator(ProxmoxCoordinator):
             msg = f"QEMU {self.resource_id} unable to be found"
             raise UpdateFailed(msg)
 
+        # Proxmox answers every agent read with a 500 while the agent is not
+        # enabled for the VM or the VM is not running (a paused VM still says
+        # `status: running`, only `qmpstatus` tells), so asking then only
+        # fills the Proxmox log with failed requests on every poll.
+        agent_configured = bool(api_status.get("agent"))
+        agent_reachable = (
+            agent_configured
+            and api_status.get("qmpstatus", api_status.get("status")) == "running"
+        )
+
         guest_disk_used: int | UndefinedType = UNDEFINED
         guest_disk_total: int | UndefinedType = UNDEFINED
 
@@ -2022,7 +2122,11 @@ class ProxmoxQEMUCoordinator(ProxmoxCoordinator):
             fsinfo_path = (
                 f"nodes/{node_name!s}/qemu/{self.resource_id}/agent/get-fsinfo"
             )
-            fsinfo = await self._poll_guest_agent(fsinfo_path, "fsinfo")
+            fsinfo = (
+                await self._poll_guest_agent(fsinfo_path, "fsinfo")
+                if agent_reachable
+                else None
+            )
 
             entries = fsinfo.get("result", []) if isinstance(fsinfo, dict) else fsinfo
 
@@ -2074,7 +2178,7 @@ class ProxmoxQEMUCoordinator(ProxmoxCoordinator):
         guest_file_path = self.config_entry.options.get(CONF_GUEST_FILE_PATH)
         guest_file_content: str | UndefinedType = UNDEFINED
 
-        if guest_file_path:
+        if guest_file_path and agent_reachable:
             try:
                 file_read_path = (
                     f"nodes/{node_name!s}/qemu/{self.resource_id}/agent/file-read"
@@ -2094,7 +2198,9 @@ class ProxmoxQEMUCoordinator(ProxmoxCoordinator):
         # says no. Not configured for the VM at all leaves it undefined.
         agent_running: bool | UndefinedType = UNDEFINED
         addresses = parse_guest_addresses(ProxmoxType.QEMU, None)
-        if api_status.get("agent"):
+        if agent_configured and not agent_reachable:
+            agent_running = False
+        elif agent_configured:
             try:
                 interfaces = await self._poll_guest_agent(
                     f"nodes/{node_name!s}/qemu/{self.resource_id}/agent/network-get-interfaces",
@@ -2143,6 +2249,8 @@ class ProxmoxQEMUCoordinator(ProxmoxCoordinator):
             **snapshots,
             agent_running=agent_running,
             **addresses,
+            **parse_pressure(api_status),
+            memory_of_host=_try_parse_float(api_status.get("memhost")) or UNDEFINED,
             memory_total=memory_total,
             memory_used=memory_used,
             memory_free=memory_free,
@@ -2262,6 +2370,7 @@ class ProxmoxLXCCoordinator(ProxmoxCoordinator):
             ),
             **snapshots,
             **addresses,
+            **parse_pressure(api_status),
             memory_total=api_status.get("maxmem", UNDEFINED),
             memory_used=api_status.get("mem", UNDEFINED),
             memory_free=(
@@ -2809,6 +2918,7 @@ class ProxmoxTaskCoordinator(ProxmoxCoordinator):
     async def _async_update_data(self) -> ProxmoxTaskData:
         """Update data for Proxmox Tasks."""
         current_time = int(time.time())
+        tz = await dt_util.async_get_time_zone(self.hass.config.time_zone)
         twenty_four_hours_ago = current_time - 86400
         if self.node_name is None:
             msg = f"{self.resource_id} node not found"
@@ -2865,7 +2975,6 @@ class ProxmoxTaskCoordinator(ProxmoxCoordinator):
                 and task_status != ""  # Ignore tasks with empty status
             ):
                 # Convert timestamps to readable dates in Home Assistant's timezone
-                tz = ZoneInfo(str(self.hass.config.time_zone))
                 starttime_str = datetime.fromtimestamp(task_starttime, tz=tz).strftime(
                     "%Y-%m-%d %H:%M:%S"
                 )

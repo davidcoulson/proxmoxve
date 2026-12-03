@@ -18,9 +18,11 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.proxmoxve import DOMAIN
-from custom_components.proxmoxve._vendor.aioproxmox.exceptions import ProxmoxAuthError
-from custom_components.proxmoxve.const import (
+from custom_components.proxmoxve_custom import DOMAIN
+from custom_components.proxmoxve_custom._vendor.aioproxmox.exceptions import (
+    ProxmoxAuthError,
+)
+from custom_components.proxmoxve_custom.const import (
     CONF_AUTO_DISCOVERY,
     CONF_DISKS_ENABLE,
     CONF_ENTITY_ID_PREFIX,
@@ -52,11 +54,11 @@ async def test_flow_ok(hass: HomeAssistant) -> None:
 
     with (
         patch(
-            "custom_components.proxmoxve._vendor.aioproxmox.ProxmoxVE.request",
+            "custom_components.proxmoxve_custom._vendor.aioproxmox.ProxmoxVE.request",
             return_value=MOCK_GET_RESPONSE,
         ),
         patch(
-            "custom_components.proxmoxve._vendor.aioproxmox.ProxmoxHTTPAuth._get_new_tokens",
+            "custom_components.proxmoxve_custom._vendor.aioproxmox.ProxmoxHTTPAuth._get_new_tokens",
             return_value=None,
         ),
     ):
@@ -94,11 +96,11 @@ async def test_flow_accepts_a_realm_outside_the_pick_list(
 
     with (
         patch(
-            "custom_components.proxmoxve._vendor.aioproxmox.ProxmoxVE.request",
+            "custom_components.proxmoxve_custom._vendor.aioproxmox.ProxmoxVE.request",
             return_value=MOCK_GET_RESPONSE,
         ),
         patch(
-            "custom_components.proxmoxve._vendor.aioproxmox.ProxmoxHTTPAuth._get_new_tokens",
+            "custom_components.proxmoxve_custom._vendor.aioproxmox.ProxmoxHTTPAuth._get_new_tokens",
             return_value=None,
         ),
     ):
@@ -120,7 +122,7 @@ async def test_flow_accepts_a_realm_outside_the_pick_list(
 async def test_flow_port_small(hass: HomeAssistant) -> None:
     """Test if port number too small."""
     with patch(
-        "custom_components.proxmoxve._vendor.aioproxmox.ProxmoxHTTPAuth._get_new_tokens",
+        "custom_components.proxmoxve_custom._vendor.aioproxmox.ProxmoxHTTPAuth._get_new_tokens",
         return_value=None,
     ):
         result = await hass.config_entries.flow.async_init(
@@ -136,7 +138,7 @@ async def test_flow_port_small(hass: HomeAssistant) -> None:
 async def test_flow_port_big(hass: HomeAssistant) -> None:
     """Test if port number too big."""
     with patch(
-        "custom_components.proxmoxve._vendor.aioproxmox.ProxmoxHTTPAuth._get_new_tokens",
+        "custom_components.proxmoxve_custom._vendor.aioproxmox.ProxmoxHTTPAuth._get_new_tokens",
         return_value=None,
     ):
         result = await hass.config_entries.flow.async_init(
@@ -152,7 +154,7 @@ async def test_flow_port_big(hass: HomeAssistant) -> None:
 async def test_flow_auth_error(hass: HomeAssistant) -> None:
     """Test errors in case username or password are incorrect."""
     with patch(
-        "custom_components.proxmoxve.ProxmoxClient.build_client",
+        "custom_components.proxmoxve_custom.ProxmoxClient.build_client",
         side_effect=ProxmoxAuthError("mock msg"),
         return_value=None,
     ):
@@ -167,7 +169,7 @@ async def test_flow_auth_error(hass: HomeAssistant) -> None:
 async def test_flow_cant_connect(hass: HomeAssistant) -> None:
     """Test errors in case the connection fails."""
     with patch(
-        "custom_components.proxmoxve.ProxmoxClient.build_client",
+        "custom_components.proxmoxve_custom.ProxmoxClient.build_client",
         side_effect=TimeoutError,
         return_value=None,
     ):
@@ -182,7 +184,7 @@ async def test_flow_cant_connect(hass: HomeAssistant) -> None:
 async def test_flow_ssl_error(hass: HomeAssistant) -> None:
     """Test errors in case the SSL certificare is not present or is not valid or is expired."""
     with patch(
-        "custom_components.proxmoxve.ProxmoxClient.build_client",
+        "custom_components.proxmoxve_custom.ProxmoxClient.build_client",
         side_effect=ssl_rejection(),
         return_value=None,
     ):
@@ -197,7 +199,7 @@ async def test_flow_ssl_error(hass: HomeAssistant) -> None:
 async def test_flow_unknown_exception(hass: HomeAssistant) -> None:
     """Test errors in case of an unknown exception occurs."""
     with patch(
-        "custom_components.proxmoxve.ProxmoxClient.build_client",
+        "custom_components.proxmoxve_custom.ProxmoxClient.build_client",
         side_effect=Exception,
         return_value=None,
     ):
@@ -222,11 +224,11 @@ async def test_flow_already_configured(hass: HomeAssistant) -> None:
 
     with (
         patch(
-            "custom_components.proxmoxve._vendor.aioproxmox.ProxmoxVE.request",
+            "custom_components.proxmoxve_custom._vendor.aioproxmox.ProxmoxVE.request",
             return_value=MOCK_GET_RESPONSE,
         ),
         patch(
-            "custom_components.proxmoxve._vendor.aioproxmox.ProxmoxHTTPAuth._get_new_tokens",
+            "custom_components.proxmoxve_custom._vendor.aioproxmox.ProxmoxHTTPAuth._get_new_tokens",
             return_value=None,
         ),
     ):
@@ -255,11 +257,11 @@ async def test_an_empty_selection_with_discovery_on_is_accepted(
 
     with (
         patch(
-            "custom_components.proxmoxve._vendor.aioproxmox.ProxmoxVE.request",
+            "custom_components.proxmoxve_custom._vendor.aioproxmox.ProxmoxVE.request",
             return_value=MOCK_GET_RESPONSE,
         ),
         patch(
-            "custom_components.proxmoxve._vendor.aioproxmox.ProxmoxHTTPAuth._get_new_tokens",
+            "custom_components.proxmoxve_custom._vendor.aioproxmox.ProxmoxHTTPAuth._get_new_tokens",
             return_value=None,
         ),
     ):
@@ -292,11 +294,11 @@ async def test_an_empty_selection_without_discovery_asks_for_a_node(
 
     with (
         patch(
-            "custom_components.proxmoxve._vendor.aioproxmox.ProxmoxVE.request",
+            "custom_components.proxmoxve_custom._vendor.aioproxmox.ProxmoxVE.request",
             return_value=MOCK_GET_RESPONSE,
         ),
         patch(
-            "custom_components.proxmoxve._vendor.aioproxmox.ProxmoxHTTPAuth._get_new_tokens",
+            "custom_components.proxmoxve_custom._vendor.aioproxmox.ProxmoxHTTPAuth._get_new_tokens",
             return_value=None,
         ),
     ):
@@ -339,9 +341,15 @@ async def test_resource_failure_after_login_keeps_host_form(
         DOMAIN, context={"source": SOURCE_USER}
     )
     with (
-        patch("custom_components.proxmoxve.config_flow.ProxmoxClient.build_client"),
-        patch("custom_components.proxmoxve.config_flow.ProxmoxClient.get_api_client"),
-        patch("custom_components.proxmoxve.config_flow.get_api", side_effect=error),
+        patch(
+            "custom_components.proxmoxve_custom.config_flow.ProxmoxClient.build_client"
+        ),
+        patch(
+            "custom_components.proxmoxve_custom.config_flow.ProxmoxClient.get_api_client"
+        ),
+        patch(
+            "custom_components.proxmoxve_custom.config_flow.get_api", side_effect=error
+        ),
     ):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], USER_INPUT_USER_HOST

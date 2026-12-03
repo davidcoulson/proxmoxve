@@ -70,6 +70,7 @@
         "cant_connect": "Failed to connect",
         "general_error": "Unexpected error",
         "invalid_port": "Invalid port number",
+        "host_is_url": "Enter only the host name or address, without https:// or a path",
         "nodes_required": "Pick at least one node, or turn on Track everything automatically.",
         "ssl_rejection": "Could not verify the SSL certificate",
         "ca_bundle_invalid": "The CA bundle could not be read; check the path and that the file is PEM"
@@ -404,8 +405,32 @@
             },
             "snapshot_latest": {
               "name": "Latest snapshot"
+            },
+            "snapshot_oldest": {
+              "name": "Oldest snapshot"
             }
           }
+        },
+        "pressure_cpu_some": {
+          "name": "CPU pressure"
+        },
+        "pressure_cpu_full": {
+          "name": "CPU pressure stalled"
+        },
+        "pressure_io_some": {
+          "name": "IO pressure"
+        },
+        "pressure_io_full": {
+          "name": "IO pressure stalled"
+        },
+        "pressure_memory_some": {
+          "name": "Memory pressure"
+        },
+        "pressure_memory_full": {
+          "name": "Memory pressure stalled"
+        },
+        "memory_of_host": {
+          "name": "Memory used on host"
         },
         "cpus": {
           "name": "CPUs"

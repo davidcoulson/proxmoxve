@@ -11,11 +11,13 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.proxmoxve import DOMAIN
-from custom_components.proxmoxve._vendor.aioproxmox.exceptions import ProxmoxAuthError
-from custom_components.proxmoxve.api import ProxmoxClient
-from custom_components.proxmoxve.const import ProxmoxType
-from custom_components.proxmoxve.coordinator import (
+from custom_components.proxmoxve_custom import DOMAIN
+from custom_components.proxmoxve_custom._vendor.aioproxmox.exceptions import (
+    ProxmoxAuthError,
+)
+from custom_components.proxmoxve_custom.api import ProxmoxClient
+from custom_components.proxmoxve_custom.const import ProxmoxType
+from custom_components.proxmoxve_custom.coordinator import (
     ProxmoxHAResourcesCoordinator,
     ProxmoxTaskCoordinator,
     poll_api,
@@ -137,11 +139,11 @@ async def test_a_refused_ticket_is_renewed_and_the_read_repeated(
     )
     with (
         patch(
-            "custom_components.proxmoxve._vendor.aioproxmox.ProxmoxHTTPAuth._get_new_tokens",
+            "custom_components.proxmoxve_custom._vendor.aioproxmox.ProxmoxHTTPAuth._get_new_tokens",
             new=AsyncMock(),
         ) as login,
         patch(
-            "custom_components.proxmoxve._vendor.aioproxmox.ProxmoxVE._request_once",
+            "custom_components.proxmoxve_custom._vendor.aioproxmox.ProxmoxVE._request_once",
             new=AsyncMock(
                 side_effect=[api_error(401, "Unauthorized", ""), {"status": "online"}]
             ),
@@ -283,7 +285,9 @@ async def test_tasks_paginate_the_entire_day(
         api_category="tasks",
         node_name="pve",
     )
-    with patch("custom_components.proxmoxve.coordinator.time.time", return_value=now):
+    with patch(
+        "custom_components.proxmoxve_custom.coordinator.time.time", return_value=now
+    ):
         await coordinator.async_refresh()
     assert coordinator.data.failed_count == 12
     assert len(coordinator.data.recent_failures) == 10
