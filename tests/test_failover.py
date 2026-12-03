@@ -11,10 +11,16 @@ from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from yarl import URL
 
-from custom_components.proxmoxve._vendor.aioproxmox import ProxmoxVE
-from custom_components.proxmoxve._vendor.aioproxmox.exceptions import ProxmoxAPIError
-from custom_components.proxmoxve.api import ProxmoxClient
-from custom_components.proxmoxve.const import COORDINATORS, PROXMOX_CLIENT, ProxmoxType
+from custom_components.proxmoxve_custom._vendor.aioproxmox import ProxmoxVE
+from custom_components.proxmoxve_custom._vendor.aioproxmox.exceptions import (
+    ProxmoxAPIError,
+)
+from custom_components.proxmoxve_custom.api import ProxmoxClient
+from custom_components.proxmoxve_custom.const import (
+    COORDINATORS,
+    PROXMOX_CLIENT,
+    ProxmoxType,
+)
 
 from .fake_api import NODE, FakeProxmox, api_error, connection_refused
 
@@ -142,7 +148,7 @@ async def test_ambiguous_command_failure_is_not_replayed(
         verify_ssl=False,
     )
     with patch(
-        "custom_components.proxmoxve._vendor.aioproxmox.ProxmoxVE._request_once",
+        "custom_components.proxmoxve_custom._vendor.aioproxmox.ProxmoxVE._request_once",
         new=AsyncMock(return_value={}),
     ):
         await client.build_client()
@@ -260,7 +266,7 @@ async def test_optional_client_shares_discovered_hosts(
     hass: HomeAssistant, fake_api: FakeProxmox, current_entry: MockConfigEntry
 ) -> None:
     """Both credential sets recover and receive endpoints discovered later."""
-    from custom_components.proxmoxve.const import (  # noqa: PLC0415
+    from custom_components.proxmoxve_custom.const import (  # noqa: PLC0415
         CONF_HA_ADMIN_PASSWORD,
         CONF_HA_ADMIN_USERNAME,
         PROXMOX_HA_ADMIN_CLIENT,

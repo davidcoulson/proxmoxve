@@ -15,8 +15,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.proxmoxve import DOMAIN
-from custom_components.proxmoxve._vendor.aioproxmox.exceptions import ProxmoxAuthError
+from custom_components.proxmoxve_custom import DOMAIN
+from custom_components.proxmoxve_custom._vendor.aioproxmox.exceptions import (
+    ProxmoxAuthError,
+)
 
 from .const import (
     USER_INPUT_AUTH,
@@ -48,7 +50,7 @@ async def test_step_reauth(hass: HomeAssistant) -> None:
     assert "flow_id" in result
 
     with patch(
-        "custom_components.proxmoxve.ProxmoxClient.build_client",
+        "custom_components.proxmoxve_custom.ProxmoxClient.build_client",
         return_value=True,
     ):
         result_auth_ok = await hass.config_entries.flow.async_configure(
@@ -69,7 +71,7 @@ async def test_step_reauth(hass: HomeAssistant) -> None:
     )
 
     with patch(
-        "custom_components.proxmoxve.ProxmoxClient.build_client",
+        "custom_components.proxmoxve_custom.ProxmoxClient.build_client",
         side_effect=ProxmoxAuthError("mock msg"),
         return_value=None,
     ):
@@ -89,7 +91,7 @@ async def test_step_reauth(hass: HomeAssistant) -> None:
     )
 
     with patch(
-        "custom_components.proxmoxve.ProxmoxClient.build_client",
+        "custom_components.proxmoxve_custom.ProxmoxClient.build_client",
         side_effect=ssl_rejection(),
         return_value=None,
     ):
@@ -109,7 +111,7 @@ async def test_step_reauth(hass: HomeAssistant) -> None:
     )
 
     with patch(
-        "custom_components.proxmoxve.ProxmoxClient.build_client",
+        "custom_components.proxmoxve_custom.ProxmoxClient.build_client",
         side_effect=TimeoutError,
         return_value=None,
     ):
@@ -129,7 +131,7 @@ async def test_step_reauth(hass: HomeAssistant) -> None:
     )
 
     with patch(
-        "custom_components.proxmoxve.ProxmoxClient.build_client",
+        "custom_components.proxmoxve_custom.ProxmoxClient.build_client",
         side_effect=Exception,
         return_value=None,
     ):

@@ -21,6 +21,7 @@ Legend: ✅ available · ➖ not available · text where it differs.
 | Options after setup | ➖ | ✅ — selection, and an **Advanced configuration** page: physical disks, failed tasks, package updates, polling interval, guest file, backup storage, entity id scheme, cluster credentials |
 | Buttons only where the privilege is held | ✅ | ✅ |
 | Repairs naming the missing privilege and path | ➖ | ✅ ([details](permissions.md)) |
+| A URL in Host (`https://pve.example.com:8006/`) | Taken as the host name, so the connection fails | Refused on the form with a message to enter the name only |
 | Failover to another cluster node when the configured host is down | ➖ | ✅ ([details](behaviour.md#when-the-configured-host-is-down)) |
 | Re-login instead of re-authentication after a node was off for hours | ➖ | ✅ ([details](behaviour.md#nodes-that-are-switched-off-for-a-while)) |
 | Diagnostics download | ✅ | ✅ |
@@ -60,7 +61,9 @@ Legend: ✅ available · ➖ not available · text where it differs.
 | CPU as a share of the host | ➖ | ✅ |
 | Disk usage from the guest agent | ➖ | ✅ |
 | A file read from inside the guest | ➖ | ✅ |
-| Snapshot count with names | ➖ | ✅ |
+| Snapshot count with names, newest and oldest date | ➖ | ✅ |
+| Pressure stall information per guest (CPU, IO, memory; waiting and stalled) | ➖ | ✅ ([details](entities.md#virtual-machines-and-containers)) |
+| A VM's memory as the host sees it | ➖ | ✅ |
 | Guest IP addresses, guest agent answering | ➖ | ✅ |
 | HA managed | ➖ | ✅ with optional cluster credentials |
 
@@ -81,7 +84,7 @@ Legend: ✅ available · ➖ not available · text where it differs.
 | VM: start, stop, shutdown, reboot, pause, hibernate, resume, reset, snapshot | ✅ | ✅ |
 | Container: start, stop, reboot, snapshot | ✅ | ✅ — plus shutdown and unlock |
 | Back up now, per guest | ➖ | ✅ with a [backup storage picked](actions.md#backup-buttons) |
-| `proxmoxve.backup` action — guests, nodes or the cluster as target, vzdump's options | ➖ | ✅ |
+| `proxmoxve_custom.backup` action — guests, nodes or the cluster as target, vzdump's options | ➖ | ✅ |
 | Blueprint for a scheduled backup | ➖ | ✅ ([blueprints](https://github.com/dougiteixeira/proxmoxve/blob/main/blueprints/readme.md)) |
 
 ## Where the core integration is the better fit

@@ -17,9 +17,11 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.proxmoxve import DOMAIN
-from custom_components.proxmoxve._vendor.aioproxmox.exceptions import ProxmoxAuthError
-from custom_components.proxmoxve.const import (
+from custom_components.proxmoxve_custom import DOMAIN
+from custom_components.proxmoxve_custom._vendor.aioproxmox.exceptions import (
+    ProxmoxAuthError,
+)
+from custom_components.proxmoxve_custom.const import (
     CONF_CONTAINERS,
     CONF_LXC,
     CONF_NODE,
@@ -42,11 +44,11 @@ async def test_flow_import_ok(hass: HomeAssistant) -> None:
     conf = YAML_INPUT_OK[DOMAIN]
     with (
         patch(
-            "custom_components.proxmoxve._vendor.aioproxmox.ProxmoxVE.request",
+            "custom_components.proxmoxve_custom._vendor.aioproxmox.ProxmoxVE.request",
             return_value=MOCK_GET_RESPONSE,
         ),
         patch(
-            "custom_components.proxmoxve._vendor.aioproxmox.ProxmoxHTTPAuth._get_new_tokens",
+            "custom_components.proxmoxve_custom._vendor.aioproxmox.ProxmoxHTTPAuth._get_new_tokens",
             return_value=None,
         ),
     ):
@@ -76,11 +78,11 @@ async def test_flow_import_error_node_not_exist(hass: HomeAssistant) -> None:
     conf = YAML_INPUT_NOT_EXIST[DOMAIN]
     with (
         patch(
-            "custom_components.proxmoxve._vendor.aioproxmox.ProxmoxVE.request",
+            "custom_components.proxmoxve_custom._vendor.aioproxmox.ProxmoxVE.request",
             return_value=MOCK_GET_RESPONSE,
         ),
         patch(
-            "custom_components.proxmoxve._vendor.aioproxmox.ProxmoxHTTPAuth._get_new_tokens",
+            "custom_components.proxmoxve_custom._vendor.aioproxmox.ProxmoxHTTPAuth._get_new_tokens",
             return_value=None,
         ),
     ):
@@ -107,7 +109,7 @@ async def test_flow_import_error_auth_error(hass: HomeAssistant) -> None:
     """Test import errors in case username or password are incorrect."""
     conf = YAML_INPUT_OK[DOMAIN]
     with patch(
-        "custom_components.proxmoxve.ProxmoxClient.build_client",
+        "custom_components.proxmoxve_custom.ProxmoxClient.build_client",
         side_effect=ProxmoxAuthError("mock msg"),
         return_value=None,
     ):
@@ -133,7 +135,7 @@ async def test_flow_import_error_ssl_rejection(hass: HomeAssistant) -> None:
     """Test import errors in case the SSL certificare is not present or is not valid or is expired."""
     conf = YAML_INPUT_OK[DOMAIN]
     with patch(
-        "custom_components.proxmoxve.ProxmoxClient.build_client",
+        "custom_components.proxmoxve_custom.ProxmoxClient.build_client",
         side_effect=ssl_rejection(),
         return_value=None,
     ):
@@ -159,7 +161,7 @@ async def test_flow_import_error_cant_connect(hass: HomeAssistant) -> None:
     """Test import errors in case the connection fails."""
     conf = YAML_INPUT_OK[DOMAIN]
     with patch(
-        "custom_components.proxmoxve.ProxmoxClient.build_client",
+        "custom_components.proxmoxve_custom.ProxmoxClient.build_client",
         side_effect=TimeoutError,
         return_value=None,
     ):
@@ -185,7 +187,7 @@ async def test_flow_import_error_general_error(hass: HomeAssistant) -> None:
     """Test import errors in case of an unknown exception occurs."""
     conf = YAML_INPUT_OK[DOMAIN]
     with patch(
-        "custom_components.proxmoxve.ProxmoxClient.build_client",
+        "custom_components.proxmoxve_custom.ProxmoxClient.build_client",
         side_effect=Exception,
         return_value=None,
     ):
@@ -219,11 +221,11 @@ async def test_flow_import_error_already_configured(hass: HomeAssistant) -> None
 
     with (
         patch(
-            "custom_components.proxmoxve._vendor.aioproxmox.ProxmoxVE.request",
+            "custom_components.proxmoxve_custom._vendor.aioproxmox.ProxmoxVE.request",
             return_value=MOCK_GET_RESPONSE,
         ),
         patch(
-            "custom_components.proxmoxve._vendor.aioproxmox.ProxmoxHTTPAuth._get_new_tokens",
+            "custom_components.proxmoxve_custom._vendor.aioproxmox.ProxmoxHTTPAuth._get_new_tokens",
             return_value=None,
         ),
     ):
@@ -256,13 +258,19 @@ async def test_import_accumulates_guests_from_every_node(hass: HomeAssistant) ->
         ],
     }
     with (
-        patch("custom_components.proxmoxve.config_flow.ProxmoxClient.build_client"),
-        patch("custom_components.proxmoxve.config_flow.ProxmoxClient.get_api_client"),
         patch(
-            "custom_components.proxmoxve.config_flow.get_api",
+            "custom_components.proxmoxve_custom.config_flow.ProxmoxClient.build_client"
+        ),
+        patch(
+            "custom_components.proxmoxve_custom.config_flow.ProxmoxClient.get_api_client"
+        ),
+        patch(
+            "custom_components.proxmoxve_custom.config_flow.get_api",
             return_value=[{CONF_NODE: "node-a"}, {CONF_NODE: "node-b"}],
         ),
-        patch("custom_components.proxmoxve.async_setup_entry", return_value=True),
+        patch(
+            "custom_components.proxmoxve_custom.async_setup_entry", return_value=True
+        ),
     ):
         result = await hass.config_entries.flow.async_init(
             DOMAIN,
@@ -288,9 +296,15 @@ async def test_import_listing_failure_after_login(
 ) -> None:
     """The node listing is guarded even after authentication succeeds."""
     with (
-        patch("custom_components.proxmoxve.config_flow.ProxmoxClient.build_client"),
-        patch("custom_components.proxmoxve.config_flow.ProxmoxClient.get_api_client"),
-        patch("custom_components.proxmoxve.config_flow.get_api", side_effect=error),
+        patch(
+            "custom_components.proxmoxve_custom.config_flow.ProxmoxClient.build_client"
+        ),
+        patch(
+            "custom_components.proxmoxve_custom.config_flow.ProxmoxClient.get_api_client"
+        ),
+        patch(
+            "custom_components.proxmoxve_custom.config_flow.get_api", side_effect=error
+        ),
     ):
         result = await hass.config_entries.flow.async_init(
             DOMAIN, context={"source": SOURCE_IMPORT}, data=YAML_INPUT_OK[DOMAIN]
