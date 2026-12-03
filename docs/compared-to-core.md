@@ -1,8 +1,8 @@
-[← README](https://github.com/dougiteixeira/proxmoxve#readme) · [Entities](entities.md) · [Actions](actions.md) · [Hardware sensors](hardware-sensors.md) · [Permissions](permissions.md) · [Behaviour](behaviour.md) · [Troubleshooting](troubleshooting.md) · [Compared with core](compared-to-core.md)
+[← README](/README.md) · [Entities](entities.md) · [Actions](actions.md) · [Hardware sensors](hardware-sensors.md) · [Permissions](permissions.md) · [Behaviour](behaviour.md) · [Troubleshooting](troubleshooting.md) · [Compared with core](#)
 
 # Compared with the core integration
 
-Home Assistant ships its own [Proxmox VE integration](https://www.home-assistant.io/integrations/proxmoxve/). This one grew out of it and replaces it when installed, so the fair question is what you get for the extra install. The table is taken from the core integration's source as of **Home Assistant 2026.9** and from this integration's current release; the core integration is being worked on again, so check its documentation if the column looks out of date.
+Home Assistant ships its own [Proxmox VE integration](https://www.home-assistant.io/integrations/proxmoxve/). This one grew out of it and has a domain of its own since 6.0, `proxmoxve_custom`, so the two can be set up side by side and the fair question is what you get for the extra install. The table is taken from the core integration's source as of **Home Assistant 2026.11** and from this integration's current release; the core integration is being worked on again, so check its documentation if the column looks out of date.
 
 Everything the core integration reads or does is here as well, so switching does not take anything away; entity ids differ, so automations built on the core integration need pointing at the new ones.
 
@@ -16,6 +16,7 @@ Legend: ✅ available · ➖ not available · text where it differs.
 | Re-authentication and reconfiguration | ✅ | ✅ |
 | What is tracked | Everything the credentials can see, always | Your selection of nodes, guests and storages — or everything, with **Track everything automatically** ([details](behaviour.md#tracking-everything-automatically)) |
 | New and removed guests picked up at runtime | ✅ | ✅ with automatic tracking |
+| A URL in Host (`https://pve.example.com:8006/`) | Taken as the host name, so the connection fails | Refused on the form with a message to enter the name only ([details](troubleshooting.md#failed-to-connect-or-unknown-error-during-setup)) |
 | Polling interval | 60 seconds, fixed | 30, 45, 60, 90 or 120 seconds ([details](behaviour.md#how-often-it-polls)) |
 | Entity id scheme | Home Assistant's device then name | that, or a prefix and the id before the name ([details](behaviour.md#entity-ids)) |
 | Guest renamed in Proxmox | Name follows at the next restart | Name follows at the next poll ([details](behaviour.md#guests-renamed-in-proxmox)) |
@@ -23,8 +24,9 @@ Legend: ✅ available · ➖ not available · text where it differs.
 | Buttons only where the privilege is held | ✅ | ✅ |
 | Repairs naming the missing privilege and path | ➖ | ✅ ([details](permissions.md)) |
 | Failover to another cluster node when the configured host is down | ➖ | ✅, across a restart of Home Assistant too ([details](behaviour.md#when-the-configured-host-is-down)) |
-| Guests and storages on a node that is switched off | Read until the request fails | Not read while the cluster reports the node offline |
-| A read the proxy could not finish (`596`) | The entity goes unavailable | Repeated once before it does ([details](behaviour.md#when-the-api-is-busy)) |
+| Guests and storages on a node that is switched off | Not read while Proxmox reports the node offline | Not read while the cluster reports the node offline |
+| A read the proxy could not finish (`596`) | The whole poll fails: one coordinator reads everything, so every entity goes unavailable | Repeated once before it does ([details](behaviour.md#when-the-api-is-busy)) |
+| A kept-alive connection the proxy closed just as a read went out | The whole poll fails: one coordinator reads everything, so every entity goes unavailable | Repeated once on a new connection before it does ([details](behaviour.md#when-the-api-is-busy)) |
 | Re-login instead of re-authentication after a node was off for hours | ➖ | ✅ ([details](behaviour.md#nodes-that-are-switched-off-for-a-while)) |
 | Diagnostics download | ✅ | ✅ |
 | Translations | Home Assistant's | Crowdin, currently 13 languages |
@@ -46,7 +48,8 @@ Legend: ✅ available · ➖ not available · text where it differs.
 | Swap, IO delay, load average, version | ➖ | ✅ |
 | Last backup, backup status, backup duration | ✅ | ✅ |
 | Backup running (for automations that wait) | ➖ | ✅ |
-| Package updates as an `update` entity, pending package count | ➖ | ✅ (needs `Sys.Modify`) |
+| Package updates as an `update` entity | ✅ (needs `Sys.Modify`) | ✅ (needs `Sys.Modify`) |
+| Pending package count as a sensor | ➖ | ✅ (needs `Sys.Modify`) |
 | Failed tasks of the last 24 h | ➖ | ✅ |
 | Replication, subscription, certificate expiry | ➖ | ✅ |
 | Hardware temperatures, fans, voltages, power | ➖ | ✅ via [PVE-mods](hardware-sensors.md) |
@@ -63,7 +66,7 @@ Legend: ✅ available · ➖ not available · text where it differs.
 | CPU as a share of the host | ➖ | ✅ |
 | Disk usage from the guest agent | ➖ | ✅ |
 | A file read from inside the guest | ➖ | ✅ |
-| Snapshot count with names | ➖ | ✅ |
+| Snapshot count with names, newest and oldest date | ➖ | ✅ |
 | Guest IP addresses, guest agent answering | ➖ | ✅ |
 | Pressure stall information per guest (CPU, IO, memory; waiting and stalled) | ➖ | ✅ ([details](entities.md#virtual-machines-and-containers)) |
 | A VM's memory as the host sees it | ➖ | ✅ |
@@ -86,8 +89,8 @@ Legend: ✅ available · ➖ not available · text where it differs.
 | VM: start, stop, shutdown, reboot, pause, hibernate, resume, reset, snapshot | ✅ | ✅ |
 | Container: start, stop, reboot, snapshot | ✅ | ✅ — plus shutdown and unlock |
 | Back up now, per guest | ➖ | ✅ with a [backup storage picked](actions.md#backup-buttons) |
-| `proxmoxve.backup` action — guests, nodes or the cluster as target, vzdump's options | ➖ | ✅ |
-| Blueprint for a scheduled backup | ➖ | ✅ ([blueprints](https://github.com/dougiteixeira/proxmoxve/blob/main/blueprints/readme.md)) |
+| `proxmoxve_custom.backup` action — guests, nodes or the cluster as target, vzdump's options | ➖ | ✅ |
+| Blueprint for a scheduled backup | ➖ | ✅ ([blueprints](../blueprints/readme.md)) |
 
 ## Where the core integration is the better fit
 

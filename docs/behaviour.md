@@ -1,4 +1,4 @@
-[← README](https://github.com/dougiteixeira/proxmoxve#readme) · [Entities](entities.md) · [Actions](actions.md) · [Hardware sensors](hardware-sensors.md) · [Permissions](permissions.md) · [Behaviour](behaviour.md) · [Troubleshooting](troubleshooting.md) · [Compared with core](compared-to-core.md)
+[← README](/README.md) · [Entities](entities.md) · [Actions](actions.md) · [Hardware sensors](hardware-sensors.md) · [Permissions](permissions.md) · [Behaviour](#) · [Troubleshooting](troubleshooting.md) · [Compared with core](compared-to-core.md)
 
 # How it behaves
 
@@ -28,11 +28,13 @@ Two limits. The addresses in `cluster/status` are the ones the nodes joined the 
 
 Everything goes through one host's `pveproxy`, which passes on what belongs to another node. When it cannot finish that in time it answers `596` (or `597`) — the connection stood, the exchange did not complete. That is a busy moment, not a refusal, and it used to take an entity out until the next poll a minute later; on a cluster whose API is slow that shows up as sensors dropping out every so often. Such a read is now repeated once, straight away, and the entity keeps its value if the second attempt answers.
 
+A read can also fail before any answer comes. `pveproxy` closes a kept-alive connection after five idle seconds, and a read sent on it at that very moment finds it closed (`RemoteDisconnected` in the log). The host is fine - it answers the next request - so there is nothing to fail over to either. Such a read is repeated once as well, on a new connection.
+
 `595` is deliberately treated differently: that is the connection `pveproxy` could not establish at all, which is what a node that is switched off answers. Asking again would only wait out a second timeout for an answer that cannot come.
 
 ## How often it polls
 
-Nodes, guests, storage, backups, the cluster summary and discovery are read every **60 seconds** unless you pick another interval — 30, 45, 90 or 120 seconds — under *Advanced configuration*. Proxmox's own `pvestatd` refreshes guest figures about every ten seconds, so anything faster than 30 would mostly read the same numbers again. Certificates, subscriptions and Ceph are read hourly and the failed-task scan every five minutes, whatever the interval. The cluster's resource list, which every guest and storage coordinator needs, is read once per polling burst and shared — not once per entity. Any single coordinator can still be refreshed on demand with `homeassistant.update_entity` on one of its entities.
+Nodes, guests, storage, backups, the cluster summary and discovery are read every **60 seconds** unless you pick another interval — 30, 45, 90 or 120 seconds — under *Advanced configuration*. Proxmox's own `pvestatd` refreshes guest figures about every ten seconds, so anything faster than 30 would mostly read the same numbers again. Certificates, subscriptions and Ceph are read hourly, the failed-task scan and each drive's SMART log every five minutes, whatever the interval. The cluster's resource list, which every guest and storage coordinator needs, is read once per polling burst and shared — not once per entity. A node's disk list and its ZFS pool list are shared the same way between that node's disks and pools, during setup as well: Proxmox asks every drive for its health to build the disk list, which takes seconds on a node with many drives, and each disk used to read the whole list for its own row. Setup sets the nodes up side by side rather than one after the other. Any single coordinator can still be refreshed on demand with `homeassistant.update_entity` on one of its entities.
 
 ## Nodes that are switched off for a while
 

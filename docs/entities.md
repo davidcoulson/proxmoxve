@@ -1,4 +1,4 @@
-[← README](https://github.com/dougiteixeira/proxmoxve#readme) · [Entities](entities.md) · [Actions](actions.md) · [Hardware sensors](hardware-sensors.md) · [Permissions](permissions.md) · [Behaviour](behaviour.md) · [Troubleshooting](troubleshooting.md) · [Compared with core](compared-to-core.md)
+[← README](/README.md) · [Entities](#) · [Actions](actions.md) · [Hardware sensors](hardware-sensors.md) · [Permissions](permissions.md) · [Behaviour](behaviour.md) · [Troubleshooting](troubleshooting.md) · [Compared with core](compared-to-core.md)
 
 # Entities
 
@@ -113,7 +113,7 @@ The integration provides sensors that monitor failed tasks on your Proxmox nodes
 - **Configurable**: Can be enabled or disabled during integration setup or via integration options
 - **Automatic Updates**: Refreshes every 5 minutes to provide up-to-date information
 
-The failed task sensors help you monitor the health of your Proxmox operations and quickly identify when automated tasks encounter issues.
+When a node has no failed tasks in the last 24 hours, its sensor reports `0` and omits the `recent_failures` and `last_failure_time` attributes.
 
 ### Replication
 
@@ -160,7 +160,7 @@ A VM's disk usage comes from inside the guest, through the QEMU guest agent's fi
 
 **`Memory used on host`** — for VMs, the memory the guest costs the host, which is more than what it reports using: device models, migration buffers and the like. Diagnostic, **disabled by default**.
 
-**`Snapshots`** — how many snapshots the guest has, with their names (newest first) and when the newest was taken as attributes; read from the guest's snapshot list, the `current` pseudo entry not counted. Diagnostic, **disabled by default**. Pairs with the `Create snapshot` button.
+**`Snapshots`** — how many snapshots the guest has, with their names (newest first), when the newest was taken and when the oldest was as attributes - `{{ now() - state_attr('sensor.<guest>_snapshots', 'snapshot_oldest') > timedelta(days=14) }}` finds one that was left behind; read from the guest's snapshot list, the `current` pseudo entry not counted. Diagnostic, **disabled by default**. Pairs with the `Create snapshot` button.
 
 A container that is not running reports its disk usage as *unknown* rather than 0 % used and 100 % free: Proxmox cannot look inside a stopped container and reports `disk: 0`, but the data is still on the volume. Memory and swap stay at 0 % for a stopped guest, because those really are zero.
 
