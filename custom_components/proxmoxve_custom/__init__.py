@@ -34,6 +34,7 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.device_registry import DeviceInfo
 
+from . import hot_reload
 from ._vendor.aioproxmox.exceptions import ProxmoxAPIError, ProxmoxAuthError
 from .api import (
     CONNECTION_ERRORS,
@@ -944,6 +945,8 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
     hass.data.setdefault(DOMAIN, {})
     entry_data = config_entry.data
 
+    hot_reload.async_register(hass)
+
     host = entry_data[CONF_HOST]
     port = entry_data[CONF_PORT]
     user = entry_data[CONF_USERNAME]
@@ -1297,6 +1300,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
         )
 
     await hass.config_entries.async_forward_entry_setups(config_entry, PLATFORMS)
+    await hot_reload.async_setup_entry_done(hass)
 
     # Every coordinator got its schedule in the same second; spread them out
     # so the minute's burst is a few small steps instead of one stall.
@@ -1318,6 +1322,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         ir.async_delete_issue(hass, DOMAIN, f"{entry.entry_id}_guest_agent_{feature}")
     forget_entry(hass, entry.entry_id)
     hass.data.get(DOMAIN, {}).get(RESOURCES_CACHE, {}).pop(entry.entry_id, None)
+    if unload_ok:
+        hot_reload.unload_entry_done(hass, entry)
     return unload_ok
 
 
