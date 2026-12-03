@@ -779,7 +779,7 @@ class ProxmoxOptionsFlowHandler(config_entries.OptionsFlow):
 class ProxmoxVEConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """ProxmoxVE Config Flow class."""
 
-    VERSION = 7
+    VERSION = 1
     _reauth_entry: config_entries.ConfigEntry | None = None
     _reconfig_entry: config_entries.ConfigEntry | None = None
 

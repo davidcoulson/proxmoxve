@@ -11,8 +11,6 @@ from homeassistant.config_entries import (
 from homeassistant.const import (
     CONF_BASE,
     CONF_HOST,
-    CONF_PASSWORD,
-    CONF_PORT,
     CONF_USERNAME,
     CONF_VERIFY_SSL,
 )
@@ -29,10 +27,6 @@ from custom_components.proxmoxve_custom.const import (
     CONF_DISKS_ENABLE,
     CONF_ENTITY_ID_PREFIX,
     CONF_ENTITY_ID_SCHEME,
-    CONF_LXC,
-    CONF_NODES,
-    CONF_QEMU,
-    CONF_REALM,
     CONF_UPDATE_INTERVAL,
     CONF_UPDATES_ENABLE,
 )
@@ -223,17 +217,9 @@ async def test_options_flow_change_expose_auth_error(hass: HomeAssistant) -> Non
     mock_config_entry = MockConfigEntry(
         domain=DOMAIN,
         title="Test",
-        data={
-            CONF_HOST: "192.168.10.102",
-            CONF_PORT: 8006,
-            CONF_USERNAME: "root",
-            CONF_PASSWORD: "secret",
-            CONF_REALM: "pam",
-            CONF_VERIFY_SSL: True,
-            CONF_NODES: ["pve"],
-            CONF_QEMU: ["101"],
-            CONF_LXC: ["100"],
-        },
+        data={**CURRENT_ENTRY_DATA, CONF_HOST: "192.168.10.102"},
+        # The catch-all request mock has no real disk listing.
+        options={CONF_DISKS_ENABLE: False},
     )
     with (
         patch(
@@ -286,17 +272,9 @@ async def test_options_flow_change_expose_ssl_rejection(hass: HomeAssistant) -> 
     mock_config_entry = MockConfigEntry(
         domain=DOMAIN,
         title="Test",
-        data={
-            CONF_HOST: "192.168.10.103",
-            CONF_PORT: 8006,
-            CONF_USERNAME: "root",
-            CONF_PASSWORD: "secret",
-            CONF_REALM: "pam",
-            CONF_VERIFY_SSL: True,
-            CONF_NODES: ["pve"],
-            CONF_QEMU: ["101"],
-            CONF_LXC: ["100"],
-        },
+        data={**CURRENT_ENTRY_DATA, CONF_HOST: "192.168.10.103"},
+        # The catch-all request mock has no real disk listing.
+        options={CONF_DISKS_ENABLE: False},
     )
     with (
         patch(
@@ -349,17 +327,9 @@ async def test_options_flow_change_expose_cant_connect(hass: HomeAssistant) -> N
     mock_config_entry = MockConfigEntry(
         domain=DOMAIN,
         title="Test",
-        data={
-            CONF_HOST: "192.168.10.104",
-            CONF_PORT: 8006,
-            CONF_USERNAME: "root",
-            CONF_PASSWORD: "secret",
-            CONF_REALM: "pam",
-            CONF_VERIFY_SSL: True,
-            CONF_NODES: ["pve"],
-            CONF_QEMU: ["101"],
-            CONF_LXC: ["100"],
-        },
+        data={**CURRENT_ENTRY_DATA, CONF_HOST: "192.168.10.104"},
+        # The catch-all request mock has no real disk listing.
+        options={CONF_DISKS_ENABLE: False},
     )
     with (
         patch(
@@ -412,17 +382,9 @@ async def test_options_flow_change_expose_general_error(hass: HomeAssistant) -> 
     mock_config_entry = MockConfigEntry(
         domain=DOMAIN,
         title="Test",
-        data={
-            CONF_HOST: "192.168.10.105",
-            CONF_PORT: 8006,
-            CONF_USERNAME: "root",
-            CONF_PASSWORD: "secret",
-            CONF_REALM: "pam",
-            CONF_VERIFY_SSL: True,
-            CONF_NODES: ["pve"],
-            CONF_QEMU: ["101"],
-            CONF_LXC: ["100"],
-        },
+        data={**CURRENT_ENTRY_DATA, CONF_HOST: "192.168.10.105"},
+        # The catch-all request mock has no real disk listing.
+        options={CONF_DISKS_ENABLE: False},
     )
     with (
         patch(

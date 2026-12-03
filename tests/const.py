@@ -52,7 +52,7 @@ CURRENT_ENTRY_DATA = {
     CONF_LXC: ["100"],
     CONF_STORAGE: ["storage/pve/local"],
 }
-CURRENT_ENTRY_VERSION = 7
+CURRENT_ENTRY_VERSION = 1
 
 YAML_INPUT_OK = {
     "proxmoxve_custom": {
@@ -297,5 +297,7 @@ MOCK_GET_RESPONSE = [
 mock_config_entry = MockConfigEntry(
     domain=DOMAIN,
     title="Test",
-    data=USER_INPUT_OK,
+    data={**USER_INPUT_OK, CONF_TOKEN_NAME: "", CONF_STORAGE: []},
+    # The catch-all request mock has no real disk listing.
+    options={CONF_DISKS_ENABLE: False},
 )
