@@ -682,9 +682,12 @@ class ProxmoxBinarySensorEntity(ProxmoxEntity, BinarySensorEntity):
         if (data := self.coordinator.data) is None:
             return None
 
+        # Undefined is a sentinel from HA 2026.12 that JSON can't encode; it was an
+        # enum that serialized as 0 before
         return {
-            attr: getattr(data, attr, False)
+            attr: value
             for attr in self.entity_description.extra_attrs
+            if (value := getattr(data, attr, False)) is not UNDEFINED
         }
 
 
