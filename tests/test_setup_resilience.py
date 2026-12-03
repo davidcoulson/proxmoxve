@@ -53,6 +53,7 @@ async def test_reachable_host_sets_up(
     await hass.async_block_till_done()
 
     assert current_entry.state is ConfigEntryState.LOADED
+    assert hass.services.has_service(current_entry.domain, "reload_code")
 
 
 async def test_shutdown_stops_the_coordinators(

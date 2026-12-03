@@ -769,6 +769,10 @@
       }
     },
     "services": {
+      "reload_code": {
+        "name": "Reload code",
+        "description": "Load this integration's Python files from disk again, without restarting Home Assistant."
+      },
       "backup": {
         "name": "Back up guests",
         "description": "Starts backup runs (vzdump) for the targeted guests, nodes or cluster - or for the node and guest ids named. One run per node; returns their task ids.",

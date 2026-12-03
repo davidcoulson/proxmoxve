@@ -429,8 +429,8 @@ async def test_a_guest_is_looked_up_in_its_own_entry_only(
     """Test VM 100 of cluster B is not resolved to VM 100 of cluster A."""
     from types import SimpleNamespace  # noqa: PLC0415
 
-    from custom_components.proxmoxve.const import COORDINATORS, ProxmoxType  # noqa: PLC0415
-    from custom_components.proxmoxve.services import entry_hosting_guest  # noqa: PLC0415
+    from custom_components.proxmoxve_custom.const import COORDINATORS, ProxmoxType  # noqa: PLC0415
+    from custom_components.proxmoxve_custom.services import entry_hosting_guest  # noqa: PLC0415
 
     def entry(node: str) -> MockConfigEntry:
         mock = MockConfigEntry(domain=DOMAIN)

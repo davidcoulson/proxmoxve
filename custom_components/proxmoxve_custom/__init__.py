@@ -42,6 +42,7 @@ from requests.exceptions import (
 )
 from urllib3.exceptions import InsecureRequestWarning
 
+from . import hot_reload
 from .api import ProxmoxClient, auth_error_status, get_api
 from .const import (
     CONF_AUTO_DISCOVERY,
@@ -660,6 +661,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
     entry_data = config_entry.data
 
     async_register_services(hass)
+    hot_reload.async_register(hass)
 
     host = entry_data[CONF_HOST]
     port = entry_data[CONF_PORT]
@@ -1047,6 +1049,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
         )
 
     await hass.config_entries.async_forward_entry_setups(config_entry, PLATFORMS)
+    await hot_reload.async_setup_entry_done(hass)
 
     return True
 
@@ -1059,6 +1062,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         ir.async_delete_issue(hass, DOMAIN, f"{entry.entry_id}_guest_agent_{feature}")
     forget_entry(hass, entry.entry_id)
     hass.data.get(DOMAIN, {}).get(RESOURCES_CACHE, {}).pop(entry.entry_id, None)
+    if unload_ok:
+        hot_reload.unload_entry_done(hass, entry)
     return unload_ok
 
 

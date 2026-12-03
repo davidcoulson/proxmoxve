@@ -528,7 +528,7 @@ async def test_coordinator_retries_what_could_not_be_set_up(
     add.return_value = False
 
     with patch(
-        "custom_components.proxmoxve.coordinator.poll_api",
+        "custom_components.proxmoxve_custom.coordinator.poll_api",
         return_value=MOCK_GET_RESPONSE,
     ):
         found = await coordinator._async_update_data()  # noqa: SLF001
