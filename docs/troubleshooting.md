@@ -1,4 +1,4 @@
-[← README](https://github.com/dougiteixeira/proxmoxve#readme) · [Entities](entities.md) · [Actions](actions.md) · [Hardware sensors](hardware-sensors.md) · [Permissions](permissions.md) · [Behaviour](behaviour.md) · [Troubleshooting](troubleshooting.md) · [Compared with core](compared-to-core.md)
+[← README](/README.md) · [Entities](entities.md) · [Actions](actions.md) · [Hardware sensors](hardware-sensors.md) · [Permissions](permissions.md) · [Behaviour](behaviour.md) · [Troubleshooting](#) · [Compared with core](compared-to-core.md)
 
 # Troubleshooting
 
@@ -17,9 +17,21 @@ To enable debug for Proxmox VE integration, add following to your `configuration
 logger:
   default: info
   logs:
-    custom_components.proxmoxve: debug
+    custom_components.proxmoxve_custom: debug
 ```
 </details>
+
+## "Failed to connect" or "Unknown error" during setup
+
+**Host** takes the node's name or address only: `pve.example.com` or `192.0.2.10`, not `https://pve.example.com:8006/`. A URL is refused on the form; the port goes into **Port**. A host that cannot be resolved or refuses the connection is reported as "Failed to connect"; up to 6.0.3 it was "Unknown error". With an API token, up to 6.0.5, every failure here - the host, the certificate, a wrong secret - was "Unknown error"; the form now names it.
+
+Behind a reverse proxy (Traefik, nginx and the like) the port is the proxy's, usually 443, not 8006. To see whether Home Assistant reaches the API at all, run this from the Home Assistant host with your own name and port:
+
+```bash
+curl -sS -o /dev/null -w "%{http_code}\n" https://<host>:<port>/api2/json/version
+```
+
+`401` means the API answers and only wants credentials, which is what the integration expects. A hang, a connection error or any other code points at the address, the port or the proxy.
 
 ## "Everything is 0" or a node that cannot be read
 
